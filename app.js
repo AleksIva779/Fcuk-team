@@ -1,9 +1,39 @@
-// === ВСТАВЬ СВОИ ДАННЫЕ ИЗ SUPABASE СЮДА ===
-const SUPABASE_URL = 'https://ycecomkydzsquzapjxed.supabase.co';
+// === ДАННЫЕ ИЗ SUPABASE ===
+const SUPABASE_URL = 'https://supabase.co';
 const SUPABASE_KEY = 'sb_publishable_db5pWWvcWKUATevgfplJWA_jc_GvQv2';
-// ==========================================
+// ==========================
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const headers = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': 'Bearer ' + SUPABASE_KEY,
+  'Content-Type': 'application/json',
+  'Prefer': 'return=representation'
+};
+
+// Лёгкая замена библиотеки Supabase на встроенный fetch
+const db = {
+  from: (table) => ({
+    select: () => ({
+      order: async (col) => {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=*&order=${col}.asc`, { headers });
+        return { data: res.ok ? await res.json() : [] };
+      }
+    }),
+    insert: async (rows) => {
+      await fetch(`${SUPABASE_URL}/rest/v1/${table}`, { method: 'POST', headers, body: JSON.stringify(rows) });
+    },
+    update: (vals) => ({
+      eq: async (col, val) => {
+        await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${val}`, { method: 'PATCH', headers, body: JSON.stringify(vals) });
+      }
+    }),
+    delete: () => ({
+      eq: async (col, val) => {
+        await fetch(`${SUPABASE_URL}/rest/v1/${table}?${col}=eq.${val}`, { method: 'DELETE', headers });
+      }
+    })
+  })
+};
 
 let entries = [];
 let profiles = [
@@ -52,11 +82,7 @@ async function init() {
     updateUserLabel();
   }
 
-  db.channel('public:mod_entries')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'mod_entries' }, () => {
-      loadEntries();
-    })
-    .subscribe();
+  setInterval(loadEntries, 5000);
 }
 
 async function loadProfiles() {
@@ -68,7 +94,7 @@ async function loadProfiles() {
 }
 
 async function loadEntries() {
-  const { data } = await db.from('mod_entries').select('*').order('id', { ascending: true });
+  const { data } = await db.from('mod_entries').select('*').order('id');
   if (data) {
     entries = data;
     renderAll();
