@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Isaac Mod Tracker — Прогресс разработки</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://jsdelivr.net"></script>
+</head>
+<body>
+
+<div id="toast" class="achievement-toast">
+  <div class="title">★ СЕКРЕТ РАЗБЛОКИРОВАН! ★</div>
+  <div id="toast-text" style="font-size: 22px; font-weight: bold;">Новый предмет готов!</div>
+</div>
+
+<!-- Окно выбора профиля -->
+<div id="profile-modal" class="modal-backdrop open">
+  <div class="modal" style="text-align: center;">
+    <h2 style="font-size: 14px; color: var(--blood);">КТО СЕЙЧАС РАБОТАЕТ?</h2>
+    <p>Выбери свой профиль:</p>
+    <div id="profile-buttons" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;"></div>
+    <details style="text-align: left; border-top: 2px dashed var(--ink); padding-top: 10px;">
+      <summary style="cursor: pointer; font-weight: bold;">Переименовать участников</summary>
+      <div id="rename-inputs" style="margin-top: 10px;"></div>
+      <button class="btn btn-green" onclick="saveProfileNames()" style="width: 100%; margin-top: 8px;">Сохранить имена</button>
+    </details>
+  </div>
+</div>
+
+<!-- Окно добавления / редактирования -->
+<div id="item-modal" class="modal-backdrop">
+  <div class="modal">
+    <h2 id="modal-heading" style="font-size: 13px; margin-top: 0;">НОВАЯ ЗАПИСЬ</h2>
+    <input type="hidden" id="edit-id" />
+    
+    <div class="form-group">
+      <label>Тип:</label>
+      <select id="edit-category">
+        <option value="item">Предмет (Item)</option>
+        <option value="trinket">Тринкет (Trinket)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Название:</label>
+      <input type="text" id="edit-name" placeholder="Например: Кровавый куб" />
+    </div>
+
+    <div class="form-group">
+      <label>Качество (Quality 0–4):</label>
+      <select id="edit-quality">
+        <option value="0">0 (Обычный)</option>
+        <option value="1" selected>1 (Неплохой)</option>
+        <option value="2">2 (Хороший)</option>
+        <option value="3">3 (Сильный)</option>
+        <option value="4">4 (Имба / Tier 4)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Идея / Эффект (кратко):</label>
+      <textarea id="edit-desc" rows="2" placeholder="Что делает в игре..."></textarea>
+    </div>
+
+    <div class="form-group check-box">
+      <label style="cursor: pointer;">
+        <input type="checkbox" id="edit-has-code" /> Код написан (Lua + XML)
+      </label>
+      <div id="coder-tag" style="font-size: 16px; color: #555;"></div>
+    </div>
+
+    <div class="form-group check-box">
+      <label style="cursor: pointer;">
+        <input type="checkbox" id="edit-has-sprite" /> Спрайт готов
+      </label>
+      <label style="margin-top: 8px;">Загрузить PNG (32x32):</label>
+      <input type="file" id="edit-sprite-file" accept="image/png, image/gif, image/webp" />
+      <div id="sprite-preview-wrap" style="margin-top: 8px; display: none; text-align: center;">
+        <img id="sprite-preview" style="width: 64px; height: 64px; image-rendering: pixelated; border: 2px solid var(--ink); background: #fff;" />
+      </div>
+      <div id="spriter-tag" style="font-size: 16px; color: #555; margin-top: 4px;"></div>
+    </div>
+
+    <div style="display: flex; gap: 8px; justify-content: space-between; margin-top: 15px;">
+      <button class="btn btn-green" onclick="saveEntry()">Сохранить</button>
+      <button id="delete-btn" class="btn btn-blood" onclick="deleteEntry()" style="display: none;">Удалить</button>
+      <button class="btn" onclick="closeItemModal()">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<!-- Основной экран -->
+<div class="container">
+  <div class="paper-box header">
+    <div>
+      <h1>ISAAC MOD: DEV TRACKER</h1>
+      <div id="current-user-label" style="margin-top: 6px;">Профиль: <b>Не выбран</b></div>
+    </div>
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <button class="btn" onclick="rollRandomIdea()">🎲 Случайная задача (D6)</button>
+      <button class="btn" onclick="openProfileModal()">Сменить профиль</button>
+      <button class="btn btn-blood" onclick="openNewModal()">+ Добавить</button>
+    </div>
+  </div>
+
+  <div class="paper-box">
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div>ГОТОВО НА 100% (КОД + СПРАЙТ)</div>
+        <div id="stat-total" class="pixel-font" style="font-size: 18px; margin-top: 6px; color: var(--blood);">0 / 0</div>
+        <div class="progress-bar-wrap"><div id="progress-fill" class="progress-bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div>ЗАПРОГАНО</div>
+        <div id="stat-code" class="pixel-font" style="font-size: 18px; margin-top: 10px;">0</div>
+      </div>
+      <div class="stat-card">
+        <div>НАРИСОВАНО</div>
+        <div id="stat-sprite" class="pixel-font" style="font-size: 18px; margin-top: 10px;">0</div>
+      </div>
+      <div class="stat-card">
+        <div>ВКЛАД КОМАНДЫ</div>
+        <div id="team-leaderboard" style="font-size: 17px; margin-top: 4px; text-align: left;"></div>
+      </div>
+    </div>
+
+    <div style="border-top: 2px solid var(--ink); padding-top: 12px;">
+      <div class="pixel-font" style="font-size: 11px;">ЛИСТ ПРОГРЕССА МОДА (COMPLETION MARKS):</div>
+      <div class="marks-grid" id="completion-marks"></div>
+    </div>
+  </div>
+
+  <div class="paper-box">
+    <div class="tabs">
+      <button class="btn tab active" onclick="setFilter('all', this)">Все</button>
+      <button class="btn tab" onclick="setFilter('item', this)">Предметы (Items)</button>
+      <button class="btn tab" onclick="setFilter('trinket', this)">Тринкеты (Trinkets)</button>
+      <button class="btn tab" onclick="setFilter('need_code', this)">Нужен код</button>
+      <button class="btn tab" onclick="setFilter('need_sprite', this)">Нужен спрайт</button>
+    </div>
+
+    <div id="collection-grid" class="collection-grid"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
