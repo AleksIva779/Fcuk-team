@@ -1,5 +1,5 @@
 // === ДАННЫЕ ИЗ SUPABASE ===
-const SUPABASE_URL = 'https://supabase.co';
+const SUPABASE_URL = 'https://ycecomkydzsquzapjxed.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_db5pWWvcWKUATevgfplJWA_jc_GvQv2';
 // ==========================
 
