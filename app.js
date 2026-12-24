@@ -5,10 +5,10 @@ const SUPABASE_KEY = 'sb_publishable_db5pWWvcWKUATevgfplJWA_jc_GvQv2';
 
 const headers = {
   'apikey': SUPABASE_KEY,
-  'Authorization': 'Bearer ' + SUPABASE_KEY,
   'Content-Type': 'application/json',
   'Prefer': 'return=representation'
 };
+
 
 // Лёгкая замена библиотеки Supabase на встроенный fetch
 const db = {
